@@ -264,6 +264,12 @@ def health() -> dict[str, object]:
     }
 
 
+@app.get("/api/auth/check")
+def auth_check() -> dict[str, bool]:
+    """Chega aqui só com a senha válida (o middleware recusa as demais); a interface usa para liberar Operador e Diagnóstico."""
+    return {"ok": True}
+
+
 @app.get("/api/status")
 def application_status() -> dict[str, object]:
     return _status_snapshot()

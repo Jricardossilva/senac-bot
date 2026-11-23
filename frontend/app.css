@@ -579,6 +579,10 @@ body[data-mode="exposicao"] .view:not(.visitor-view) { display: none !important;
 .station-card { max-width: 34rem; display: grid; gap: 1rem; justify-items: center; padding: 2rem; text-align: center; border-radius: 1.4rem; background: var(--white); box-shadow: var(--shadow); }
 .station-card h2 { margin: 0; color: var(--blue-700); }
 .station-card p { margin: 0; color: var(--muted); line-height: 1.55; }
+#auth-form { width: min(26rem, 100%); }
+#auth-password { width: 100%; padding: 0.7rem 0.9rem; font: inherit; border: 1px solid var(--blue-700); border-radius: 0.7rem; }
+.auth-error { color: #c62828 !important; font-weight: 600; }
+.auth-error[hidden] { display: none; }
 .camera-indicator { margin: 0; padding: 0 1.2rem 0.9rem; color: var(--blue-700); font-size: 0.72rem; font-weight: 600; line-height: 1.5; }
 .camera-indicator[hidden] { display: none; }
 .camera-dot { display: inline-block; width: 0.55rem; height: 0.55rem; margin-right: 0.3rem; border-radius: 50%; background: #e53935; animation: camera-pulse 1.6s ease-in-out infinite; }

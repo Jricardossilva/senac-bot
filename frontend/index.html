@@ -84,6 +84,19 @@
     </div>
   </div>
 
+  <!-- Senha do operador: protege as telas Operador e Diagnóstico -->
+  <div id="auth-gate" class="station-gate" role="dialog" aria-modal="true" aria-labelledby="auth-title" hidden>
+    <form id="auth-form" class="station-card" autocomplete="off">
+      <img src="/assets/brand/senac-logo.png" width="102" height="60" alt="Senac">
+      <h2 id="auth-title">Acesso restrito</h2>
+      <p>Informe a senha do operador para abrir esta tela.</p>
+      <input id="auth-password" type="password" autocomplete="current-password" aria-label="Senha do operador" required>
+      <p id="auth-error" class="auth-error" role="alert" hidden></p>
+      <button class="button-primary" type="submit">ENTRAR</button>
+      <button id="auth-cancel" class="chip-button" type="button">Cancelar</button>
+    </form>
+  </div>
+
   <div class="app-shell">
     <header class="topbar">
       <a class="brand" href="#visitor" aria-label="SENAC BOT, Senac Paraíba">
@@ -123,7 +136,7 @@
             <div class="chat-card">
               <div class="chat-heading"><div><span class="live-dot"></span><strong>Converse com o SENAC BOT</strong></div></div>
               <div id="messages" class="messages captions" aria-live="polite" aria-label="Legendas da conversa">
-                <div class="message bot-message"><span class="message-avatar" aria-hidden="true"></span><p>Olá! Eu sou o SENAC BOT. Toque em INICIAR CONVERSA e me pergunte o que quiser.</p></div>
+                <div class="message bot-message"><span class="message-avatar" aria-hidden="true"></span><p>Olá! Eu sou o SENAC BOT. Pode me perguntar o que quiser.</p></div>
               </div>
               <div id="visitor-state" class="visitor-state" data-state="Aguardando" role="status" aria-live="polite"><span class="state-pulse"></span><span id="visitor-state-label">Toque em INICIAR CONVERSA para falar comigo</span></div>
               <div class="conversation-actions">

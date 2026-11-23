@@ -195,7 +195,7 @@ class EventKnowledge:
         if self.event.welcome:
             return self.event.welcome
         return (f"Olá! Eu sou o SENAC BOT, assistente virtual do Senac Paraíba. Hoje estou no evento {self.event.name}. "
-                "Toque em INICIAR CONVERSA e me pergunte sobre o evento ou sobre os cursos do Senac.")
+                "Pode me perguntar sobre o evento ou sobre os cursos do Senac.")
 
     def suggested_questions(self) -> list[str]:
         if self.event.suggested_questions:

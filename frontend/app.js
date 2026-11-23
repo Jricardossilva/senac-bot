@@ -13,7 +13,7 @@ import { STATES, VoiceConversation } from "/assets/conversation.js";
 import { initDiagnostics } from "/assets/diagnostics.js";
 import { runDemo } from "/assets/demo.js";
 import { initEvents } from "/assets/events.js";
-import { authFetch } from "/assets/auth.js";
+import { authFetch, requireOperator } from "/assets/auth.js";
 import { initKnowledgePanel } from "/assets/knowledge.js";
 import { PresenceCamera } from "/assets/presence.js";
 import { GazeSmoother, PresenceTracker } from "/assets/presence-logic.js";
@@ -146,7 +146,7 @@ let conversationStartedAt = 0;
 const IDLE_LABEL = "Toque em INICIAR CONVERSA para falar comigo";
 const EXPOSICAO_CLEAR_MS = 10000; // modo exposição: tempo para o visitante ler antes de a tela voltar ao início
 const exposicaoMode = new URLSearchParams(location.search).get("modo") !== null && isExposicaoMode();
-const DEFAULT_WELCOME = "Olá! Eu sou o SENAC BOT. Toque em INICIAR CONVERSA e me pergunte o que quiser.";
+const DEFAULT_WELCOME = "Olá! Eu sou o SENAC BOT. Pode me perguntar o que quiser.";
 let WELCOME = DEFAULT_WELCOME; // muda com o evento ativo (somente o que o servidor publica para o visitante)
 
 /* ---------- Voz: sempre masculina em português (ver speech.js); velocidade ajustável e persistida ---------- */
@@ -241,6 +241,8 @@ function setVisitorState(state, label = state) {
   }
 }
 
+const PROTECTED_VIEWS = new Set(["operator", "simulator", "diagnostics"]);
+
 function showView(name) {
   document.querySelectorAll(".view").forEach((view) => {
     const active = view.id === name;
@@ -266,7 +268,11 @@ function showView(name) {
 }
 
 document.querySelectorAll("[data-view]").forEach((button) => {
-  button.addEventListener("click", () => showView(button.dataset.view));
+  button.addEventListener("click", async () => {
+    // Operador, Simulador e Diagnóstico só abrem depois da senha; se cancelar, permanece na tela atual.
+    if (PROTECTED_VIEWS.has(button.dataset.view) && !(await requireOperator())) return;
+    showView(button.dataset.view);
+  });
 });
 
 // Links oficiais (programação, matrícula): ficam na tela e abrem em outra aba, sem tirar o visitante da conversa.
@@ -580,7 +586,7 @@ const UNAVAILABLE_TEXT = {
 };
 const ENDED_TEXT = {
   user: "Conversa encerrada. Obrigado pela visita!",
-  idle: "Conversa encerrada por inatividade. Toque em INICIAR CONVERSA quando quiser.",
+  idle: "Conversa encerrada por inatividade. Quando quiser, é só se aproximar de novo.",
   emergency: "O robô está em pausa. Chame a equipe do stand.",
   operator: "Conversa encerrada pela equipe. Obrigado pela visita!",
   view: "Conversa encerrada."
@@ -598,9 +604,14 @@ const STATE_EXPRESSION = {
   [STATES.UNAVAILABLE]: "neutral"
 };
 
+// A conversa começa sozinha (sem toque): se o texto de boas-vindas pedir para tocar no botão, essa frase é retirada do chat e da fala.
+function welcomeWithoutTouch() {
+  return WELCOME.replace(/\s*[^.!?]*INICIAR CONVERSA[^.!?]*[.!?]?/g, "").trim() || WELCOME;
+}
+
 function resetCaptions() {
   messages.replaceChildren();
-  appendMessage(WELCOME, "bot");
+  appendMessage(welcomeWithoutTouch(), "bot");
 }
 
 function renderConversationButton() {
@@ -847,7 +858,6 @@ $("#reset-experience").addEventListener("click", async () => {
 // A câmera só percebe se há um rosto próximo (sem identificar, gravar ou enviar imagem) e move o olhar do avatar. Quem fica
 // perto por ~1,5 s recebe uma saudação falada e só DEPOIS dela o microfone abre (com o indicador de "ouvindo"); sem resposta
 // em 20 s a conversa se encerra e o microfone é liberado. Quem já foi atendido só é atendido de novo depois de sair.
-const AUTO_GREETING = "Olá! Eu sou o SENAC BOT. Quer conversar? Pode falar assim que eu terminar.";
 const testHooks = window.__SENAC_TEST_HOOKS__ || {}; // só os testes de interface definem (tempos curtos e leituras de rosto)
 const AUTO_START_IDLE_MS = testHooks.autoStartIdleMs ?? 20000;
 const gateEl = $("#station-gate");
@@ -905,6 +915,10 @@ function startByPresence() {
   conversationCommand("happy");
   conversationCommand("wave");
   setVisitorState("Falando", "Olá! Já vou te ouvir...");
+  // O robô fala a mesma mensagem de boas-vindas que aparece no chat.
+  const greetingText = welcomeWithoutTouch();
+  messages.replaceChildren();
+  appendMessage(greetingText, "bot");
   const proceed = () => {
     if (token !== greetingToken) return; // reinício, emergência ou nova saudação: não abre o microfone
     greeting = false;
@@ -914,7 +928,7 @@ function startByPresence() {
     }
     conversation.start({ firstIdleMs: AUTO_START_IDLE_MS });
   };
-  const spoken = speechOutput.speak(AUTO_GREETING, { onStart: () => conversationCommand("speaking"), onEnd: proceed });
+  const spoken = speechOutput.speak(greetingText, { onStart: () => conversationCommand("speaking"), onEnd: proceed });
   if (!spoken) proceed();
 }
 

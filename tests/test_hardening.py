@@ -51,6 +51,16 @@ def test_operator_routes_require_the_token_when_configured(monkeypatch) -> None:
     assert client.get("/api/events", headers={"X-Operator-Token": TOKEN}).status_code == 200
 
 
+def test_auth_check_validates_the_operator_password(monkeypatch) -> None:
+    _configure(monkeypatch, TOKEN)
+    assert client.get("/api/auth/check").status_code == 401
+    assert client.get("/api/auth/check", headers={"X-Operator-Token": "errado"}).status_code == 401
+    ok = client.get("/api/auth/check", headers={"X-Operator-Token": TOKEN})
+    assert ok.status_code == 200 and ok.json() == {"ok": True}
+    _configure(monkeypatch, "")  # desenvolvimento sem senha: aberto
+    assert client.get("/api/auth/check").status_code == 200
+
+
 def test_production_without_token_blocks_operator_routes_but_not_the_visitor(monkeypatch) -> None:
     _configure(monkeypatch, "", "production")
     assert client.get("/api/events").status_code == 503

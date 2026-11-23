@@ -522,7 +522,8 @@ export class SpeechOutput {
     if (!this.supported || !text) return false;
     this.cancel();
     this.#lastText = text;
-    const utterance = new window.SpeechSynthesisUtterance(text);
+    // Em maiúsculas a voz soletra "B, O, T"; só o texto falado muda ("Bot"), a tela e o filtro de eco usam o original.
+    const utterance = new window.SpeechSynthesisUtterance(text.replace(/\bBOT\b/g, "Bot").replace(/\bSENAC\b/g, "Senac"));
     utterance.lang = this.#voice ? this.#voice.lang : this.#lang;
     if (this.#voice) {
       try {
