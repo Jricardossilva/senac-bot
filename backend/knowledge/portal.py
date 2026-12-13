@@ -55,7 +55,7 @@ RESOLUTION_LABELS = {
 # Campos copiados da listagem (tudo o mais, inclusive qualquer campo de credencial, é descartado)
 KEEP_FIELDS = (
     "CODI_TURMA", "CODI_CURSO", "NOME_CURSO", "DATA_INICIO", "DATA_FIM", "DIAS_DA_SEMANA", "HORARIO", "CARGA_HORARIA",
-    "NOME_MUNICIPIO", "NOME_UOPER", "NOME_FANTASIA_UOPER", "ENDERECO_UOPER", "NUMERO_UOPER", "BAIRRO_UOPER", "CEP_UOPER",
+    "NOME_MUNICIPIO", "NOME_MUNIC_TURMA", "DESC_TPFORMACAO", "NOME_UOPER", "NOME_FANTASIA_UOPER", "ENDERECO_UOPER", "NUMERO_UOPER", "BAIRRO_UOPER", "CEP_UOPER",
     "TELEFONE_UOPER", "DESC_NIVEL", "NOME_NATU", "NOME_AREA", "SEGMENTO", "DESCRICAO_ESCOLARIDADE", "FAIXA_ETARIA",
     "VALORCURSO", "VALOR_MATRICULA", "VALOR_PARCELADO", "NUMEROPARCELAS", "VAGASDISPONIVEIS",
 )
@@ -74,7 +74,7 @@ def _atomic_write(path: Path, data: Any) -> None:
     os.replace(tmp, path)
 
 
-ACRONYMS = {"cep": "CEP", "cendege": "CENDEGE", "ead": "EAD", "uf": "UF", "joao": "João", "jose": "José", "antonio": "Antônio"}
+ACRONYMS = {"cep": "CEP", "cendege": "CENDEGE", "ead": "EAD", "uf": "UF", "joao": "João", "jose": "José", "antonio": "Antônio", "educacao": "Educação"}
 
 
 def _title(text: str) -> str:
@@ -146,6 +146,8 @@ def parse_structure(html: str) -> dict[str, list[str]]:
 def parse_listing(text: str) -> tuple[list[dict[str, Any]], list[str], list[str]]:
     """(turmas, nomes dos campos vistos, nomes de campos sensíveis descartados). Só os campos permitidos são copiados."""
     data = json.loads(text)
+    if isinstance(data, dict):  # formato atual: {"turmas": [...], "avisos": [...]}; o anterior era a própria lista
+        data = data.get("turmas")
     if not isinstance(data, list):
         raise ValueError("a listagem não devolveu uma lista")
     seen: set[str] = set()
@@ -161,13 +163,15 @@ def parse_listing(text: str) -> tuple[list[dict[str, Any]], list[str], list[str]
 
 
 def normalize_offering(row: dict[str, Any], unit_of: Callable[[str], str | None]) -> dict[str, Any]:
-    unit_name = _title(row.get("NOME_FANTASIA_UOPER") or row.get("NOME_UOPER") or "")
+    raw_unit = re.sub(r"^\s*SENAC\s*-\s*", "", str(row.get("NOME_FANTASIA_UOPER") or row.get("NOME_UOPER") or ""), flags=re.I)
+    unit_name = _title(raw_unit)
+    code = str(row.get("CODI_TURMA", "")).removeprefix("sig-")  # o portal passou a prefixar o código ("sig-239617")
     offering = {
-        "id": int(row["CODI_TURMA"]) if str(row.get("CODI_TURMA", "")).isdigit() else row.get("CODI_TURMA"),
+        "id": int(code) if code.isdigit() else row.get("CODI_TURMA"),
         "curso": _title(row.get("NOME_CURSO") or ""), "unidade": unit_name, "unidade_chave": unit_of(f"{row.get('NOME_FANTASIA_UOPER') or ''} {row.get('NOME_UOPER') or ''}"),
-        "cidade": _title(row.get("NOME_MUNICIPIO") or ""), "inicio": (row.get("DATA_INICIO") or "")[:10], "fim": (row.get("DATA_FIM") or "")[:10],
+        "cidade": _title(row.get("NOME_MUNIC_TURMA") or row.get("NOME_MUNICIPIO") or ""), "inicio": (row.get("DATA_INICIO") or "")[:10], "fim": (row.get("DATA_FIM") or "")[:10],
         "dias": _title(row.get("DIAS_DA_SEMANA") or ""), "horario": row.get("HORARIO") or "", "carga_horaria": row.get("CARGA_HORARIA"),
-        "modalidade": row.get("DESC_NIVEL") or "", "natureza": row.get("NOME_NATU") or "", "area": row.get("NOME_AREA") or "",
+        "modalidade": row.get("DESC_NIVEL") or "", "natureza": row.get("NOME_NATU") or row.get("DESC_TPFORMACAO") or "", "area": row.get("NOME_AREA") or "",
         "segmento": row.get("SEGMENTO") or "", "escolaridade": row.get("DESCRICAO_ESCOLARIDADE") or "", "idade_minima": row.get("FAIXA_ETARIA"),
         "endereco": {"logradouro": _title(row.get("ENDERECO_UOPER") or ""), "numero": row.get("NUMERO_UOPER"), "bairro": _title(row.get("BAIRRO_UOPER") or ""),
                      "cep": row.get("CEP_UOPER") or "", "telefone": row.get("TELEFONE_UOPER") or ""},

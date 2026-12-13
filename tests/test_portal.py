@@ -124,6 +124,26 @@ def test_a_broken_listing_is_rejected(payload) -> None:
         parse_listing(payload)
 
 
+def test_current_listing_format_is_read_and_clears_the_security_notice(kb_dir) -> None:
+    row = {
+        "CODI_TURMA": "sig-239617", "NOME_CURSO": "Excel", "DATA_INICIO": "2027-01-18 00:00:00", "DATA_FIM": "2027-02-17 00:00:00",
+        "DIAS_DA_SEMANA": "Segunda-feira, Quarta-feira", "HORARIO": "14:00 às 17:00", "CARGA_HORARIA": "40", "NOME_MUNIC_TURMA": "João Pessoa",
+        "NOME_UOPER": "SERVICO NACIONAL DE APRENDIZAGEM COMERCIAL", "NOME_FANTASIA_UOPER": "SENAC - CENTRO DE EDUCAÇÃO PROFISSIONAL DE JOÃO PESSOA",
+        "DESC_TPFORMACAO": "Programas Instrumentais", "SEGMENTO": "Tecnologia da Informação", "VALORCURSO": "226.72", "VAGASDISPONIVEIS": "20",
+        "LINK_MATRICULA": "https://exemplo.invalid/x",
+    }
+    portal = Portal()
+    extractor = setup(kb_dir, portal)[2]
+    assert extractor.refresh().outcome == "extracted" and extractor.store.load()["security_notice"]
+    portal.listing = json.dumps({"turmas": [row], "avisos": []})
+    assert extractor.refresh(force=True).outcome == "extracted"
+    data = extractor.store.load()
+    assert data["security_notice"] is None and data["fields_discarded"] == []
+    offering = data["offerings"][0]
+    assert offering["id"] == 239617 and offering["cidade"] == "João Pessoa" and offering["unidade_chave"] == "CEP-JP"
+    assert offering["unidade"] == "Centro de Educação Profissional de João Pessoa" and "LINK_MATRICULA" not in json.dumps(data["offerings"])
+
+
 # ---------------------------------------------------------------- extração e rastreabilidade
 def test_extraction_organizes_records_with_traceability_and_never_stores_credentials(kb_dir) -> None:
     portal, kb, extractor = setup(kb_dir)
